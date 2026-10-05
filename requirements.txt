@@ -1,0 +1,4 @@
+chromadb>=0.5
+requests
+pandas
+openpyxl
