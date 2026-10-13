@@ -21,3 +21,9 @@ import os
 import sys
 
 import requests
+
+# ------------------------- CONFIG -------------------------
+DATASET_FILE = "sample_dataset.json"      # .json or .xlsx
+CHROMA_DIR = "chroma_store"               # local vector DB folder
+COLLECTION_NAME = "my_dataset"
+TOP_K = 3                                 # how many chunks to retrieve
