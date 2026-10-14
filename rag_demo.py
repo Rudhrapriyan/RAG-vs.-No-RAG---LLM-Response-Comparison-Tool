@@ -39,3 +39,38 @@ API_BASE = os.environ.get("LLM_API_BASE")
 API_KEY = os.environ.get("LLM_API_KEY")
 API_MODEL = os.environ.get("LLM_MODEL", "gpt-4o-mini")
 # -----------------------------------------------------------
+
+
+# ===================== STEP 1: LOAD DATASET =====================
+def load_chunks(path: str) -> list[str]:
+    """Read your Excel/JSON dataset and turn every row into a text chunk."""
+    if path.endswith(".json"):
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        chunks = []
+        for item in data:
+            # supports {"text": "..."} OR {"question": "...", "answer": "..."}
+            if "text" in item:
+                chunks.append(str(item["text"]).strip())
+            elif "question" in item:
+                chunks.append(
+                    f"Q: {item['question']}\nA: {item.get('answer', '')}".strip()
+                )
+            else:
+                # any dict -> flatten all values into one string
+                chunks.append(" | ".join(f"{k}: {v}" for k, v in item.items()))
+    elif path.endswith((".xlsx", ".xls")):
+        import pandas as pd
+
+        df = pd.read_excel(path)
+        # every row becomes one chunk: "column_name: value column_name: value ..."
+        chunks = [
+            " | ".join(f"{col}: {row[col]}" for col in df.columns if pd.notna(row[col]))
+            for _, row in df.iterrows()
+        ]
+    else:
+        raise ValueError("Dataset must be .json or .xlsx")
+
+    chunks = [c for c in chunks if c]
+    print(f"[dataset] loaded {len(chunks)} chunks from {path}")
+    return chunks
