@@ -27,3 +27,15 @@ DATASET_FILE = "sample_dataset.json"      # .json or .xlsx
 CHROMA_DIR = "chroma_store"               # local vector DB folder
 COLLECTION_NAME = "my_dataset"
 TOP_K = 3                                 # how many chunks to retrieve
+
+# Option A: local LLM via Ollama (free, private, no API key)
+OLLAMA_URL = "http://localhost:11434/api/chat"
+OLLAMA_MODEL = "llama3.2"
+
+# Option B: any OpenAI-compatible API (Sarvam, OpenAI, Groq...)
+#   export LLM_API_BASE="https://api.sarvamai.com/v1"
+#   export LLM_API_KEY="your-key-here"
+API_BASE = os.environ.get("LLM_API_BASE")
+API_KEY = os.environ.get("LLM_API_KEY")
+API_MODEL = os.environ.get("LLM_MODEL", "gpt-4o-mini")
+# -----------------------------------------------------------
