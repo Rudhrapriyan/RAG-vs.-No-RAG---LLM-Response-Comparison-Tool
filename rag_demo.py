@@ -74,3 +74,32 @@ def load_chunks(path: str) -> list[str]:
     chunks = [c for c in chunks if c]
     print(f"[dataset] loaded {len(chunks)} chunks from {path}")
     return chunks
+
+
+# ================== STEP 2: BUILD VECTOR STORE ==================
+def build_vector_store(chunks: list[str]):
+    """
+    Embed every chunk (text -> numbers) and store it in ChromaDB.
+    Uses ChromaDB's default embedding model (downloads once, ~80 MB).
+    """
+    import chromadb
+
+    client = chromadb.PersistentClient(path=CHROMA_DIR)
+    collection = client.get_or_create_collection(name=COLLECTION_NAME)
+
+    if collection.count() == len(chunks):
+        print(f"[vector-store] reusing existing collection ({collection.count()} chunks)")
+        return collection
+
+    # rebuild from scratch (dataset changed?)
+    if collection.count() > 0:
+        print("[vector-store] dataset changed -> rebuilding collection")
+        client.delete_collection(COLLECTION_NAME)
+        collection = client.get_or_create_collection(name=COLLECTION_NAME)
+
+    collection.add(
+        documents=chunks,
+        ids=[f"chunk_{i}" for i in range(len(chunks))],
+    )
+    print(f"[vector-store] embedded and stored {len(chunks)} chunks")
+    return collection
