@@ -103,3 +103,10 @@ def build_vector_store(chunks: list[str]):
     )
     print(f"[vector-store] embedded and stored {len(chunks)} chunks")
     return collection
+
+
+# ===================== STEP 3: RETRIEVAL (RAG) =====================
+def retrieve(collection, question: str, k: int = TOP_K) -> list[str]:
+    """Search the vector DB for the chunks most similar to the question."""
+    result = collection.query(query_texts=[question], n_results=k)
+    return result["documents"][0]  # list of top-k chunk strings
