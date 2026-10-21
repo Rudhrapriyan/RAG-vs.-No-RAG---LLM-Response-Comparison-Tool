@@ -110,3 +110,46 @@ def retrieve(collection, question: str, k: int = TOP_K) -> list[str]:
     """Search the vector DB for the chunks most similar to the question."""
     result = collection.query(query_texts=[question], n_results=k)
     return result["documents"][0]  # list of top-k chunk strings
+
+
+# ===================== STEP 4: ASK THE LLM =====================
+def ask_llm(question: str, context: str | None = None) -> str:
+    """
+    Ask the LLM. If context is given -> RAG mode (grounded answer).
+    If context is None     -> No-RAG mode (brain only).
+    """
+    if context:
+        system_msg = (
+            "Answer ONLY using the provided context. "
+            "If the answer is not in the context, say honestly: "
+            "'I don't have this information in my documents.'"
+        )
+        user_msg = f"Context:\n{context}\n\nQuestion: {question}"
+    else:
+        system_msg = "You are a helpful assistant. Answer briefly."
+        user_msg = question
+
+    messages = [
+        {"role": "system", "content": system_msg},
+        {"role": "user", "content": user_msg},
+    ]
+
+    if API_BASE and API_KEY:
+        # --- OpenAI-compatible API (Sarvam / OpenAI / Groq ...) ---
+        resp = requests.post(
+            f"{API_BASE}/chat/completions",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+            json={"model": API_MODEL, "messages": messages},
+            timeout=120,
+        )
+        resp.raise_for_status()
+        return resp.json()["choices"][0]["message"]["content"]
+    else:
+        # --- local Ollama ---
+        resp = requests.post(
+            OLLAMA_URL,
+            json={"model": OLLAMA_MODEL, "messages": messages, "stream": False},
+            timeout=180,
+        )
+        resp.raise_for_status()
+        return resp.json()["message"]["content"]
