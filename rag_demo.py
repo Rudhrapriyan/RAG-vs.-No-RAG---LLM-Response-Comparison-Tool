@@ -204,3 +204,7 @@ def main():
     print("RAG   mode: the answer came from YOUR dataset chunks above.")
     print("The difference is biggest when your data is private/fictional")
     print("(like this sample company policy) — the LLM cannot know it!")
+
+
+if __name__ == "__main__":
+    main()
