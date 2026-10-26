@@ -153,3 +153,54 @@ def ask_llm(question: str, context: str | None = None) -> str:
         )
         resp.raise_for_status()
         return resp.json()["message"]["content"]
+
+
+# ===================== STEP 5: COMPARE =====================
+def main():
+    question = sys.argv[1] if len(sys.argv) > 1 else "What is the annual leave policy?"
+
+    print("=" * 70)
+    print(f"QUESTION: {question}")
+    print("=" * 70)
+
+    # ---- build RAG parts first ----
+    chunks = load_chunks(DATASET_FILE)
+    collection = build_vector_store(chunks)
+
+    # ---------------- MODE 1: WITHOUT RAG ----------------
+    print("\n" + "-" * 70)
+    print("MODE 1 — WITHOUT RAG  (LLM brain only, your data NOT given)")
+    print("-" * 70)
+    try:
+        answer_no_rag = ask_llm(question)
+        print(answer_no_rag)
+    except requests.exceptions.ConnectionError:
+        print("[!] Could not reach the LLM.")
+        print("    -> Is Ollama running?   Try:  ollama pull llama3.2")
+        print("    -> Or set LLM_API_BASE + LLM_API_KEY env vars.")
+        return
+
+    # ---------------- MODE 2: WITH RAG ----------------
+    print("\n" + "-" * 70)
+    print("MODE 2 — WITH RAG  (your dataset searched first, then given)")
+    print("-" * 70)
+
+    retrieved = retrieve(collection, question)
+    print("[retrieved from YOUR dataset]")
+    for i, chunk in enumerate(retrieved, 1):
+        preview = chunk.replace("\n", " ")[:100]
+        print(f"   {i}. {preview}...")
+    print()
+
+    context = "\n---\n".join(retrieved)
+    answer_rag = ask_llm(question, context=context)
+    print(answer_rag)
+
+    # ---------------- FINAL NOTE ----------------
+    print("\n" + "=" * 70)
+    print("WHAT TO NOTICE")
+    print("=" * 70)
+    print("No-RAG mode: the LLM can only guess / use generic knowledge.")
+    print("RAG   mode: the answer came from YOUR dataset chunks above.")
+    print("The difference is biggest when your data is private/fictional")
+    print("(like this sample company policy) — the LLM cannot know it!")
