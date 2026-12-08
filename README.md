@@ -1,20 +1,22 @@
 # RAG vs No-RAG — Starter Kit
 
-இந்த project-ன் கோட்கள்: **ஒரே prompt-ஐ இரண்டு விதமாக கேட்டு difference-ஐ உங்கள் கண்ணால் பார்க்கவேண்டும்.**
+The goal of this project: **ask the same prompt in two ways and see the difference with your own eyes.**
 
-- **Mode 1 (No RAG):** Prompt directly LLM-க்கு மட்டும் போகும் → அது தன்னுடைய training knowledge மட்டும் வைத்து பதில் தரும்.
-- **Mode 2 (RAG):** முதலில் உங்கள் dataset (Excel/JSON) search ஆகும் → தொடர்புள்ள chunks prompt-உடன் சேர்க்கப்படும் → LLM **உங்கள் data** வைத்து பதில் தரும்.
+- **Mode 1 (No RAG):** the prompt goes directly to the LLM → it answers using only its training knowledge.
+- **Mode 2 (RAG):** your dataset (Excel/JSON) is searched first → the relevant chunks are added to the prompt → the LLM answers using **your data**.
 
-முக்கியமான trick: `sample_dataset.json`-ல் **fictional company policy** இருக்கிறது (Vishnu Tech Solutions — இந்த company உண்மையில் இல்லை). எந்த LLM-க்கும் இந்த data தெரியாது — அதனால்:
+The key trick: `sample_dataset.json` contains a **fictional company policy** (Vishnu Tech Solutions — this company does not really exist). No LLM knows this data, so:
 
-- **No-RAG mode** → LLM ஊகித்து / hallucinate பண்ணி தவறான பதில் தரும்
-- **RAG mode** → உங்கள் dataset-ல் இருந்து சரியான பதில் வரும்
+- **No-RAG mode** → the LLM guesses / hallucinates and gives a wrong answer
+- **RAG mode** → the correct answer comes from your dataset
 
-இதுதான் RAG-ன் உண்மையான value-ஐ நிரூபிக்கும் சிறந்த வழி.
+This is the clearest way to prove the real value of RAG.
+
+For a full walkthrough of the code, the concepts used, architecture and data-flow diagrams, and interview preparation, see [`RAG_Starter_Kit_Guide.pdf`](RAG_Starter_Kit_Guide.pdf).
 
 ---
 
-## Setup — படிப்படியாக
+## Setup — step by step
 
 ### Step 1: Project folder + install
 
@@ -26,18 +28,18 @@ source myenv/bin/activate     # Linux/Mac
 pip install -r requirements.txt
 ```
 
-முதல் run-ல் ChromaDB embedding model (~80 MB) download ஆகும் — ஒரு முறை மட்டும்.
+On the first run, ChromaDB downloads its embedding model (~80 MB) — only once.
 
-### Step 2: LLM ஒன்றை தேர்ந்தெடுங்கள் (இரண்டில் ஏதாவது ஒன்று)
+### Step 2: Choose an LLM (either one of the two)
 
 **Option A — Ollama (free, local, private) — recommended:**
 
-1. https://ollama.com-இல் இருந்து Ollama-வை install செய்யுங்கள்
-2. Terminal-ல்:
+1. Install Ollama from https://ollama.com
+2. In a terminal:
    ```bash
    ollama pull llama3.2
    ```
-3. இத்தனைதான் — API key எதுவும் தேவையில்லை. உங்கள் data உங்கள் machine-ஐ விட்டு வெளியே போகாது.
+3. That's it — no API key needed. Your data never leaves your machine.
 
 **Option B — Cloud API (OpenAI-compatible: Sarvam, OpenAI, Groq...):**
 
@@ -53,7 +55,7 @@ export LLM_API_KEY="your-key-here"
 export LLM_MODEL="model-name"
 ```
 
-⚠️ Key-ஐ code-ல் hardcode செய்யாதீர்கள் — எப்போதும் environment variable மட்டும்.
+⚠️ Never hardcode the key in the code — always use environment variables.
 
 ### Step 3: Run
 
@@ -63,47 +65,47 @@ python rag_demo.py "How much internet reimbursement can I claim?"
 python rag_demo.py "Who founded the company?"
 ```
 
-Output-ல் காண்பீர்கள்: முதலில் Mode 1 answer (பெரும்பாலும் தவறு / ஊகம்), பிறகு Mode 2-ல் retrieved chunks + சரியான answer.
+In the output you will see: first the Mode 1 answer (usually wrong / a guess), then in Mode 2 the retrieved chunks + the correct answer.
 
 ---
 
-## உங்கள் சொந்த dataset-ஐ மாற்றுவது எப்படி
+## How to use your own dataset
 
-`rag_demo.py` top-ல் `DATASET_FILE` variable-ஐ மாற்றுங்கள்.
+Change the `DATASET_FILE` variable at the top of `rag_demo.py`.
 
-**JSON format** (`question`/`answer` keys அல்லது `text` key):
+**JSON format** (`question`/`answer` keys or a `text` key):
 
 ```json
 [
   {"question": "...", "answer": "..."},
-  {"text": "எந்த free-text document-உம் இருக்கலாம்"}
+  {"text": "Any free-text document can go here"}
 ]
 ```
 
-**Excel format** — எந்த columns வேண்டுமாலும் பரவாயில்லை. ஒவ்வொரு row-உம் ஒரு chunk ஆக மாறும்:
+**Excel format** — any columns are fine. Each row becomes one chunk:
 
 | question | answer |
 |---|---|
 | What is X? | X is ... |
 
-எ.கா: `question` / `answer` columns, அல்லது `topic` / `details` columns — script எல்லாவற்றையும் தானாக handle செய்யும்.
+For example: `question` / `answer` columns, or `topic` / `details` columns — the script handles them all automatically.
 
-Dataset மாற்றியபின் பழைய `chroma_store` folder-ஐ delete செய்யுங்கள் (அல்லது script automatic-ஆ rebuild செய்யும்).
-
----
-
-## என்ன experiment செய்யலாம்
-
-1. **புதிய questions** கேளுங்கள் — எது No-RAG-ல் தவறாக வருகிறது, எது RAG-ல் சரி வருகிறது என்று பாருங்கள்
-2. **உங்கள் data-வை மாற்றுங்கள்** — உங்கள் college notes, உங்கள் business info, உங்கள் favorite topic — எதுவும் போடுங்கள்
-3. **`TOP_K`-ஐ மாற்றுங்கள்** — 1, 3, 5 — எத்தனை chunks retrieve செய்வது என்பது answer quality-ஐ எப்படி பாதிக்கிறது என பாருங்கள்
-4. **General questions** கேளுங்கள் ("What is Python?") — இரண்டு mode-உம் சரி வரும்; RAG general knowledge-க்கு அவசியம் இல்லை என்பதை புரிந்துகொள்வீர்கள்
+After changing the dataset, delete the old `chroma_store` folder (or let the script rebuild it automatically).
 
 ---
 
-## அடுத்த கட்டம் (இது working ஆன பிறகு)
+## Experiments to try
 
-- **FastAPI** மூலம் இதை web API ஆக மாற்றுங்கள் (`POST /ask?rag=true|false`)
-- **Streamlit** மூலம் simple web UI உருவாக்குங்கள்
-- பெரிய PDF documents-ஐ handle செய்ய **chunking** logic சேர்க்கவும் (இப்போது ஒரு row = ஒரு chunk; PDF-க்கு பல paragraphs ஒரு chunk ஆக split செய்ய வேண்டும்)
-- **LangChain** மூலம் இதே flow-ஐ இன்னும் எளிதாக build செய்யலாம் — ஆனால் முதலில் இந்த "raw" version-ஐ புரிந்துகொள்வது important
+1. **Ask new questions** — see which ones come out wrong in No-RAG and right in RAG
+2. **Change the data** — your college notes, your business info, your favorite topic — put in anything
+3. **Change `TOP_K`** — 1, 3, 5 — see how the number of retrieved chunks affects answer quality
+4. **Ask general questions** ("What is Python?") — both modes will answer correctly; you'll understand that RAG is not needed for general knowledge
+
+---
+
+## Next steps (once this is working)
+
+- Turn it into a web API with **FastAPI** (`POST /ask?rag=true|false`)
+- Build a simple web UI with **Streamlit**
+- Add **chunking** logic to handle large PDF documents (right now one row = one chunk; for PDFs, multiple paragraphs need to be split into chunks)
+- Build the same flow more easily with **LangChain** — but understanding this "raw" version first is important
